@@ -49,4 +49,3 @@ Run `npm test` for the tests and `npm run build` for the type check and producti
 
 - Starter project and sample data: [neanderhq/neander-design-engineering-assignment](https://github.com/neanderhq/neander-design-engineering-assignment)
 - Satoshi font, loaded from [Fontshare](https://www.fontshare.com/fonts/satoshi)
-- Avatar artwork (`src/assets/memoji-sheet.png`): [ADD WHERE YOU GOT IT]
