@@ -285,8 +285,8 @@ tr:hover .release-link .icon, tr:focus-within .release-link .icon { opacity: 1; 
 }
 
 /* The original detail and review workflow, using the shared visual system. */
-.back-link { position: relative; display: inline-flex; align-items: center; color: var(--muted); font-size: 1rem; margin-bottom: 26px; text-decoration: none; }
-.back-link > .icon { position: absolute; inset-inline-start: -24px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); }
+.back-link { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 1rem; margin-bottom: 26px; text-decoration: none; }
+.back-link > .icon { width: 18px; height: 18px; flex-shrink: 0; }
 .back-link:hover { color: var(--accent); }
 .panel { background: var(--surface); border-radius: var(--radius); }
 .detail-heading { background: transparent; max-width: 800px; }
