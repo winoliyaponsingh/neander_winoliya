@@ -2,12 +2,14 @@ export const statuses = ['Pending review', 'Approved', 'Draft', 'Changes request
 
 export type Status = (typeof statuses)[number];
 export type Decision = Extract<Status, 'Approved' | 'Changes requested'>;
+export type FeedbackCategory = 'Question' | 'Suggestion' | 'Required change';
 
 export interface Comment {
   author: string;
   date: string;
   text: string;
   decision?: Decision;
+  category?: FeedbackCategory;
 }
 
 interface Preview {
