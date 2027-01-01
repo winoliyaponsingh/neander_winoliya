@@ -18,6 +18,14 @@ A redesign of the Neander design engineering take-home: an app where a product t
 ### Mobile
 ![Release Desk on mobile](docs/screenshots/mobile.png)
 
+## Design iterations
+
+### V4
+![Design iteration 4](docs/design-iterations/v4.jpeg)
+
+### V5 — Final
+![Final design iteration](docs/design-iterations/v5_final.png)
+
 ## Problems I spotted and what I changed
 
 | Problem in the starter | What I changed | Why |
