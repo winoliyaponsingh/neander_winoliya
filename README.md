@@ -7,16 +7,6 @@ A redesign of the Neander design engineering take-home: an app where a product t
 - **Published commit:** https://github.com/winoliyaponsingh/neander_winoliya/commit/448bf49
 - **Chat history:** [Codex](https://chatgpt.com/s/cx_6b37b177a55881919d88315c7861deda) · [ChatGPT](https://chatgpt.com/share/6b37b18d-3360-83ee-bfff-da8672dc0d81)
 
-## Screenshots
-
-### Release list (desktop)
-![Release list on desktop](docs/screenshots/list-desktop.png)
-
-### Release detail (desktop)
-![Release detail on desktop](docs/screenshots/detail-desktop.png)
-
-### Mobile
-![Release Desk on mobile](docs/screenshots/mobile.png)
 
 ## Problems I spotted and what I changed
 
