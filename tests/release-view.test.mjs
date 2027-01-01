@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { releases } from '../src/releases.ts';
-import { defaultFilters, selectReleases } from '../src/release-view.ts';
+import { defaultFilters, selectReleases, selectReviewQueue } from '../src/release-view.ts';
 
 const seededStatus = (release) => release.status;
 const select = (filters = {}, statusFor = seededStatus) => selectReleases(releases, { ...defaultFilters, ...filters }, statusFor);
@@ -63,4 +63,22 @@ test('all selection and sorting modes leave the original nine releases and their
   for (const sort of ['attention', 'title-asc', 'title-desc', 'priority-desc', 'priority-asc', 'date-asc', 'date-desc']) select({ sort });
   assert.equal(releases.length, 9);
   assert.equal(JSON.stringify(releases), original);
+});
+
+test('featured release and upcoming review queue are distinct and retain priority order', () => {
+  const [featured, ...upcoming] = selectReviewQueue(releases, seededStatus);
+  assert.equal(featured.id, 'RD-101');
+  assert.deepEqual(ids(upcoming), ['RD-105', 'RD-109']);
+  assert.equal(upcoming.some((item) => item.id === featured.id), false);
+  assert.deepEqual(ids(selectReviewQueue(releases, seededStatus, 'RD-101')), ids(upcoming));
+});
+
+test('Review next follows live decisions and excludes the current release for either decision', () => {
+  for (const decision of ['Approved', 'Changes requested']) {
+    const statusAfterReview = (item) => item.id === 'RD-101' ? decision : item.status;
+    assert.deepEqual(ids(selectReviewQueue(releases, statusAfterReview, 'RD-101')), ['RD-105', 'RD-109']);
+  }
+  assert.deepEqual(selectReviewQueue(releases, () => 'Approved', 'RD-101'), []);
+  const lastPending = (item) => item.id === 'RD-101' ? 'Pending review' : 'Approved';
+  assert.deepEqual(selectReviewQueue(releases, lastPending, 'RD-101'), []);
 });

@@ -42,3 +42,8 @@ export function selectReleases(items: Release[], filters: ReleaseFilters, status
     }
   });
 }
+
+export function selectReviewQueue(items: Release[], statusFor: (release: Release) => Status, excludeId?: string) {
+  return selectReleases(items, { ...defaultFilters, status: 'Pending review' }, statusFor)
+    .filter((release) => release.id !== excludeId);
+}

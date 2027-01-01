@@ -14,7 +14,7 @@ import { FeedbackCount } from './components/FeedbackCount';
 import { ApprovalWarning } from './components/ApprovalWarning';
 import { DateLabel, Icon, PriorityIndicator, StatusBadge } from './components/ui';
 import { Avatar } from './components/Avatar';
-import { defaultFilters, selectReleases } from './release-view';
+import { defaultFilters, selectReleases, selectReviewQueue } from './release-view';
 import type { ReleaseFilters } from './release-view';
 import { parseRoute, releaseHref } from './routes';
 import './styles.css';
@@ -38,7 +38,6 @@ function App() {
   const [reviewDrafts, setReviewDrafts] = useState<Record<string, string>>({});
   const [categoryDrafts, setCategoryDrafts] = useState<Record<string, FeedbackCategory | undefined>>({});
   const main = useRef<HTMLElement>(null);
-  const wasSplitView = useRef(false);
   const { isOverview, releaseId, splitView } = parseRoute(route);
   const release = releases.find(({ id }) => id === releaseId);
   const isSplitView = splitView && Boolean(release);
@@ -48,11 +47,9 @@ function App() {
 
   useEffect(() => {
     document.title = release ? `${release.title} | Release Desk` : 'Release Desk';
-    if (!isSplitView || !wasSplitView.current) window.scrollTo(0, 0);
-    if (isSplitView) main.current?.querySelector('.split-detail')?.scrollTo(0, 0);
+    window.scrollTo(0, 0);
     if (route) main.current?.querySelector('h1')?.focus({ preventScroll: true });
-    wasSplitView.current = isSplitView;
-  }, [route, release, isSplitView]);
+  }, [route, release]);
 
   function resetDemo() {
     if (!window.confirm('Reset all demo review decisions, added comments, and feedback states?')) return;
@@ -65,6 +62,7 @@ function App() {
   }
 
   const detail = release && <ReleaseDetail key={release.id} release={release}
+    reviewMode={isSplitView}
     comment={reviewDrafts[release.id] ?? ''}
     onCommentChange={(comment) => setReviewDrafts((drafts) => ({ ...drafts, [release.id]: comment }))}
     category={categoryDrafts[release.id]}
@@ -77,7 +75,7 @@ function App() {
       <div className="topbar-inner">
         <a className="brand" href="#/"><span className="brand-mark"><Icon name="layers" /></span>Release Desk</a>
         <nav className="header-actions" aria-label="Review mode">
-          <a className="button secondary-button" href={releaseHref(release?.id ?? firstReview.id, !isSplitView)}><Icon name={isSplitView ? 'close' : 'columns'} />{isSplitView ? 'Exit split view' : 'Split-pane review'}</a>
+          <a className="button secondary-button" href={releaseHref(release?.id ?? firstReview.id, !isSplitView)}><Icon name={isSplitView ? 'close' : 'columns'} />{isSplitView ? 'Exit review mode' : 'Review mode'}</a>
         </nav>
         <ProfileMenu />
       </div>
@@ -88,7 +86,7 @@ function App() {
         unresolvedFor={(item) => feedbackCounts(item, reviews, resolutions).unresolved} />}
       {release && <>
         <div className="review-view-toolbar">
-          <a className="back-link" href="#/"><Icon name="back" />Back to releases</a>
+          <a className="back-link" href="#/"><Icon name="back" /><span>Back to releases</span></a>
         </div>
         {isSplitView ? <SplitReview selected={release} items={reviewOrder} statusFor={statusFor}>{detail}</SplitReview> : detail}
       </>}
@@ -103,8 +101,9 @@ function App() {
   </div>;
 }
 
-function ReleaseDetail({ release, comment, onCommentChange, category, onCategoryChange }: {
+function ReleaseDetail({ release, reviewMode, comment, onCommentChange, category, onCategoryChange }: {
   release: Release;
+  reviewMode: boolean;
   comment: string;
   onCommentChange: (comment: string) => void;
   category?: FeedbackCategory;
@@ -114,11 +113,18 @@ function ReleaseDetail({ release, comment, onCommentChange, category, onCategory
   const resolutions = useFeedbackResolutions();
   const feedback = releaseFeedback(release, reviews, resolutions);
   const counts = feedbackCounts(release, reviews, resolutions);
+  const nextReview = selectReviewQueue(releases, (item) => currentStatus(item, reviews), release.id)[0];
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [submittedDecision, setSubmittedDecision] = useState<Decision | null>(null);
   const [pendingApproval, setPendingApproval] = useState<{ text: string; category?: FeedbackCategory } | null>(null);
   const commentInput = useRef<HTMLTextAreaElement>(null);
   const approveButton = useRef<HTMLButtonElement>(null);
+  const submissionResult = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (submittedDecision) submissionResult.current?.scrollIntoView({ block: 'nearest' });
+  }, [submittedDecision, feedback.length]);
 
   function saveReview(decision: Decision, text: string, selectedCategory?: FeedbackCategory) {
     recordReview(release.id, decision, text, selectedCategory);
@@ -126,7 +132,8 @@ function ReleaseDetail({ release, comment, onCommentChange, category, onCategory
     onCategoryChange(undefined);
     setPendingApproval(null);
     setError('');
-    setNotice(decision === 'Approved' ? 'Release approved.' : 'Needs changes.');
+    setNotice('');
+    setSubmittedDecision(decision);
   }
 
   function submitReview(event: FormEvent<HTMLFormElement>) {
@@ -135,6 +142,7 @@ function ReleaseDetail({ release, comment, onCommentChange, category, onCategory
     if (!(button instanceof HTMLButtonElement)) return;
 
     const decision = button.value as Decision;
+    setSubmittedDecision(null);
     const text = comment.trim();
     if (decision === 'Changes requested' && !text) {
       setError('Enter a comment explaining what needs to change.');
@@ -173,7 +181,7 @@ function ReleaseDetail({ release, comment, onCommentChange, category, onCategory
             <div className="feedback-heading"><h2>Review comments</h2><FeedbackCount count={counts.unresolved} /></div>
             {counts.required > 0 && <p className="required-feedback-count">{counts.required} unresolved required {counts.required === 1 ? 'change' : 'changes'}</p>}
           </div>
-          <div className="feedback-history" role="region" aria-label="Review comment history" tabIndex={0}>
+          <div className="feedback-history" role="region" aria-label="Review comment history">
             <ol className="comments">
               {feedback.map(({ id, entry, actionable, resolved, required }) => (
                 <li key={id} data-resolved={resolved || undefined}>
@@ -210,12 +218,13 @@ function ReleaseDetail({ release, comment, onCommentChange, category, onCategory
                 value={comment}
                 onChange={(event) => {
                   onCommentChange(event.target.value);
+                  setSubmittedDecision(null);
                   if (event.target.value.trim()) setError('');
                 }}
                 aria-invalid={error ? true : undefined}
                 aria-describedby={error ? 'comment-hint comment-error' : 'comment-hint'}
               />
-              <FeedbackCategoryPicker value={category} onChange={onCategoryChange} />
+              <FeedbackCategoryPicker value={category} onChange={(value) => { onCategoryChange(value); setSubmittedDecision(null); }} />
               {error && <p id="comment-error" role="alert">{error}</p>}
               <div className="review-buttons">
                 <button ref={approveButton} className="approve" type="submit" value="Approved"><Icon name="check" />Approve</button>
@@ -223,6 +232,14 @@ function ReleaseDetail({ release, comment, onCommentChange, category, onCategory
               </div>
               <p className="notice" role="status">{notice}</p>
             </form>
+            {submittedDecision && <div ref={submissionResult} className="submission-result">
+              <div role="status"><strong>{submittedDecision === 'Approved' ? 'Release approved.' : 'Changes requested.'}</strong>
+                <p>{nextReview ? `Up next: ${nextReview.title}` : 'No more releases waiting for review.'}</p>
+              </div>
+              <a className="button secondary-button" href={nextReview ? releaseHref(nextReview.id, reviewMode) : '#/'}>
+                {nextReview ? 'Review next' : 'Back to releases'}<Icon name="arrow" />
+              </a>
+            </div>}
           </section>
         </section>
       </div>

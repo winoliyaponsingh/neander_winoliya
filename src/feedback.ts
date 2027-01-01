@@ -11,10 +11,10 @@ export function releaseFeedback(release: Release, reviews: Record<string, Commen
   ].map(({ id, entry }) => ({
     id,
     entry,
-    actionable: Boolean(entry.text.trim()),
+    actionable: Boolean(entry.text.trim()) && ['Question', 'Suggestion', 'Required change'].includes(entry.category ?? ''),
     resolved: resolutions[release.id]?.[id] === true,
-    // Older change requests have no category; they still represent required work.
-    required: entry.category === 'Required change' || (!entry.category && entry.decision === 'Changes requested'),
+    // Decisions and unclassified historical text do not establish outstanding work.
+    required: Boolean(entry.text.trim()) && entry.category === 'Required change',
   }));
 }
 

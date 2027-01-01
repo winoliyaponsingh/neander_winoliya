@@ -1,21 +1,19 @@
 import { releases } from '../releases';
 import type { Release, Status } from '../releases';
-import { defaultFilters, selectReleases } from '../release-view';
+import { selectReviewQueue } from '../release-view';
 import { DateLabel, Icon, Owner, PriorityIndicator } from './ui';
 import { InfoGrid } from './InfoGrid';
-import { statusLabels } from '../labels';
 import { Avatar } from './Avatar';
 
 export function OverviewIntro({ statusFor, onViewAll }: {
   statusFor: (release: Release) => Status;
   onViewAll: () => void;
 }) {
-  const queue = selectReleases(releases, { ...defaultFilters, status: 'Pending review' }, statusFor);
-  const next = queue[0];
+  const [next, ...upcoming] = selectReviewQueue(releases, statusFor);
 
   return <section className="overview-intro" aria-label="Your release briefing">
     <header className="greeting-row">
-      <h1 tabIndex={-1}>Good afternoon, Winoliya</h1>
+      <h1 tabIndex={-1}>Good afternoon, <span className="greeting-name">Winoliya<span className="heading-dot" aria-hidden="true" /></span></h1>
     </header>
 
     <div className="briefing-grid">
@@ -40,13 +38,12 @@ export function OverviewIntro({ statusFor, onViewAll }: {
       </article>
 
       <aside className="queue-preview" aria-labelledby="queue-preview-title">
-        <div className="queue-preview-heading"><h2 id="queue-preview-title">Review queue</h2><span className="queue-total">{queue.length} to review</span></div>
-        {queue.length ? <ul className="queue-preview-list">{queue.slice(0, 3).map((release) => <li key={release.id}>
+        <div className="queue-preview-heading"><h2 id="queue-preview-title">Review queue</h2><span className="queue-total">{upcoming.length} {next ? 'more to review' : 'to review'}</span></div>
+        {upcoming.length ? <ul className="queue-preview-list">{upcoming.slice(0, 3).map((release) => <li key={release.id}>
           <Avatar name={release.owner} className="queue-avatar" />
           <a href={`#/releases/${release.id}`}><strong>{release.title}</strong><span>{release.owner}<span aria-hidden="true"> · </span><DateLabel date={release.reviewDate} /></span></a>
           <Icon name="arrow" />
-        </li>)}</ul> : <div className="queue-preview-empty"><span><Icon name="check" /></span><p>No pending reviews.<br />You’re ready for what’s next.</p></div>}
-        <div className="queue-preview-footer"><span className="queue-footer-status"><Icon name={queue.length ? 'clock' : 'check'} />{queue.length ? statusLabels['Pending review'] : 'All reviewed'}</span><span>Priority order</span></div>
+        </li>)}</ul> : <div className="queue-preview-empty"><span><Icon name="check" /></span><p>{next ? 'This is the last release in your queue.' : 'No pending reviews. You’re ready for what’s next.'}</p></div>}
       </aside>
     </div>
   </section>;
